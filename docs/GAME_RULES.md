@@ -4,7 +4,7 @@ Jinshi Snake has one continuous shared arena. The world starts when the first hu
 
 ## Movement and growth
 
-Every snake moves continuously. For humans, the local client applies the original fixed turn rate immediately from pointer input and reports movement to the shared server. Holding Space or the primary mouse button boosts speed while the server consumes mass. Expended mass becomes food behind the tail.
+Every snake moves continuously. For humans, the local client applies the original fixed turn rate immediately from pointer input and reports movement to the shared server. Holding Space, the primary mouse button or the bottom-center BOOST control increases speed while the server consumes mass. Expended mass becomes food behind the tail.
 
 When a snake dies, samples of its body become visibly larger death-food particles worth substantially more mass than ambient pellets. Humans respawn after the normal delay and bots respawn immediately; both return at minimum mass rather than their original starting mass.
 

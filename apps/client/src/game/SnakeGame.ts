@@ -83,7 +83,10 @@ export class SnakeGame {
       this.effects.graphics
     );
     this.app.stage.addChild(this.world);
-    this.input = new InputController(this.app.canvas);
+    this.input = new InputController(
+      this.app.canvas,
+      this.hud.querySelector('.boost-button') as HTMLButtonElement
+    );
     this.app.ticker.add((ticker) => this.render(ticker.deltaMS / 1000));
   }
 
@@ -182,6 +185,7 @@ function buildHud(root: HTMLElement): HTMLElement {
     <div class="connection panel">Connecting…</div>
     <div class="leaderboard panel"></div>
     <div class="minimap-wrap panel"><canvas id="minimap"></canvas></div>
+    <button class="boost-button" type="button" aria-label="Hold to boost" aria-pressed="false"><strong>BOOST</strong><span>Hold Space</span></button>
     <button class="mute" title="Toggle audio">🔊</button>`;
   root.append(hud);
   return hud;
