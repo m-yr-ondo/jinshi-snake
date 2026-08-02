@@ -1,0 +1,120 @@
+import { Client, Room } from '@colyseus/core';
+import { GAME, MESSAGE, type JoinOptions, type PlayerMovementMessage } from '@jinshi-snake/shared';
+import { validateLocalIdentity } from '../auth/LocalIdentity.js';
+import { config } from '../config.js';
+import { ArenaLifecycle } from '../lifecycle/ArenaLifecycle.js';
+import { arenaMetrics, resetArenaMetrics } from '../lifecycle/ArenaMetrics.js';
+import { DeltaBuilder } from '../networking/DeltaBuilder.js';
+import { ArenaSimulation } from '../simulation/ArenaSimulation.js';
+import { FixedStepClock } from '../simulation/FixedStepClock.js';
+
+export class SnakeRoom extends Room {
+  private readonly readyClients = new Set<string>();
+  private readonly lifecycle = new ArenaLifecycle(
+    () =>
+      new ArenaSimulation({
+        ...(config.seed !== undefined ? { seed: config.seed } : {}),
+        botTarget: GAME.botTarget,
+        onDeath: (snakeId, message) =>
+          this.clients.find((client) => client.sessionId === snakeId)?.send(MESSAGE.death, message)
+      })
+  );
+  private deltaBuilder: DeltaBuilder | undefined;
+  private readonly fixedStep = new FixedStepClock(GAME.tickRate, GAME.snapshotRate);
+  private lastUpdateAt = performance.now();
+
+  onCreate(): void {
+    this.roomId = 'main';
+    this.autoDispose = true;
+    this.maxClients = 256;
+    this.maxMessagesPerSecond = GAME.movementRateLimit + 10;
+    this.setSimulationInterval(() => this.update(), 1000 / GAME.tickRate);
+    // Set this after the simulation interval. Otherwise Colyseus starts a
+    // separate clock-only patch timer which corrupts its reported deltaTime.
+    this.patchRate = null;
+    this.onMessage(MESSAGE.movement, (client, message: PlayerMovementMessage) => {
+      this.lifecycle.simulation?.applyMovement(client.sessionId, message);
+    });
+    this.onMessage(MESSAGE.ready, (client) => {
+      this.readyClients.add(client.sessionId);
+    });
+  }
+
+  onJoin(client: Client, rawOptions: unknown): void {
+    if (this.lifecycle.humans.size >= config.maxHumans)
+      throw new Error('Arena is at its safety limit');
+    const options: JoinOptions = validateLocalIdentity(rawOptions);
+    const simulation = this.lifecycle.join(client.sessionId, options);
+    arenaMetrics.active = true;
+    arenaMetrics.humans = simulation.humanCount;
+    arenaMetrics.bots = simulation.botCount;
+    this.deltaBuilder ??= new DeltaBuilder(simulation);
+  }
+
+  async onDrop(client: Client): Promise<void> {
+    if (this.lifecycle.humans.size > 1) {
+      try {
+        await this.allowReconnection(client, 5);
+      } catch {
+        // onLeave performs the effective removal after the grace period expires.
+      }
+    }
+  }
+
+  onLeave(client: Client): void {
+    this.readyClients.delete(client.sessionId);
+    this.deltaBuilder?.forgetClient(client.sessionId);
+    this.lifecycle.leave(client.sessionId);
+    arenaMetrics.humans = this.lifecycle.simulation?.humanCount ?? 0;
+    arenaMetrics.bots = this.lifecycle.simulation?.botCount ?? 0;
+    arenaMetrics.active = this.lifecycle.simulation !== undefined;
+    if (!this.lifecycle.simulation) this.deltaBuilder = undefined;
+  }
+
+  onDispose(): void {
+    this.readyClients.clear();
+    this.deltaBuilder?.clear();
+    this.lifecycle.shutdown();
+    resetArenaMetrics();
+    this.deltaBuilder = undefined;
+  }
+
+  private update(): void {
+    const simulation = this.lifecycle.simulation;
+    if (!simulation) return;
+    const updateAt = performance.now();
+    const elapsedMs = updateAt - this.lastUpdateAt;
+    this.lastUpdateAt = updateAt;
+    arenaMetrics.simulationCallbacks += 1;
+    const startedAt = performance.now();
+    const timing = this.fixedStep.advance(elapsedMs, (deltaSeconds, now) =>
+      simulation.step(deltaSeconds, now)
+    );
+    if (timing.steps === 0) return;
+    arenaMetrics.simulationSteps += timing.steps;
+    const durationMs = performance.now() - startedAt;
+    const perStepMs = durationMs / timing.steps;
+    arenaMetrics.tickAverageMs =
+      arenaMetrics.tickAverageMs === 0
+        ? perStepMs
+        : arenaMetrics.tickAverageMs + (perStepMs - arenaMetrics.tickAverageMs) * 0.05;
+    arenaMetrics.tickWorstMs = Math.max(arenaMetrics.tickWorstMs * 0.995, perStepMs);
+    arenaMetrics.catchUpSteps = timing.steps;
+    arenaMetrics.discardedTimeMs += timing.discardedMs;
+    arenaMetrics.humans = simulation.humanCount;
+    arenaMetrics.bots = simulation.botCount;
+    if (!timing.snapshotDue) return;
+    const now = Date.now();
+    for (const client of this.clients) {
+      if (!this.readyClients.has(client.sessionId)) continue;
+      const message = this.deltaBuilder?.forClient(client.sessionId, now);
+      if (message) {
+        client.send(
+          message.kind === 'init' ? MESSAGE.worldInit : MESSAGE.worldDelta,
+          message.payload
+        );
+        arenaMetrics.snapshotsSent += 1;
+      }
+    }
+  }
+}
