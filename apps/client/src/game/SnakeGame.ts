@@ -41,7 +41,8 @@ export class SnakeGame {
 
   constructor(
     private readonly root: HTMLElement,
-    endpoint: string
+    endpoint: string,
+    authToken?: string
   ) {
     this.hud = buildHud(root);
     this.connection = this.hud.querySelector('.connection') as HTMLElement;
@@ -56,7 +57,7 @@ export class SnakeGame {
     mute.addEventListener('click', () => {
       mute.textContent = this.audio.toggle() ? '🔇' : '🔊';
     });
-    this.network = new SnakeClient(endpoint, {
+    this.network = new SnakeClient(endpoint, authToken, {
       welcome: (message) => {
         this.selfId = message.snakeId;
       },

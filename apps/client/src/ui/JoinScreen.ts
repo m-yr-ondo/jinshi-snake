@@ -9,6 +9,14 @@ import {
 
 const SKIN_STORAGE_KEY = 'jinshi-snake-skin';
 
+export interface JoinIdentity {
+  playerId: string;
+  displayName: string;
+  guildId?: string;
+  channelId?: string;
+  locked?: boolean;
+}
+
 export class JoinScreen {
   readonly element = document.createElement('div');
   private readonly nameInput = document.createElement('input');
@@ -17,12 +25,16 @@ export class JoinScreen {
   private readonly choices = document.createElement('div');
   private selectedSkinId = storedSkinId();
 
-  constructor(private readonly onJoin: (options: JoinOptions) => Promise<void>) {
+  constructor(
+    private readonly onJoin: (options: JoinOptions) => Promise<void>,
+    private readonly identity?: JoinIdentity
+  ) {
     this.element.className = 'join-screen';
     this.nameInput.id = 'display-name';
     this.nameInput.maxLength = 24;
     this.nameInput.placeholder = 'Enter your name';
-    this.nameInput.value = localStorage.getItem('jinshi-snake-name') ?? '';
+    this.nameInput.value = identity?.displayName ?? localStorage.getItem('jinshi-snake-name') ?? '';
+    this.nameInput.disabled = identity?.locked ?? false;
     this.button.className = 'primary';
     this.button.textContent = 'Enter the arena';
     this.error.className = 'join-error';
@@ -124,11 +136,17 @@ export class JoinScreen {
     this.button.disabled = true;
     this.button.textContent = 'Connecting…';
     this.error.textContent = '';
-    const playerId = getPlayerId();
-    localStorage.setItem('jinshi-snake-name', displayName);
+    const playerId = this.identity?.playerId ?? getPlayerId();
+    if (!this.identity?.locked) localStorage.setItem('jinshi-snake-name', displayName);
     localStorage.setItem(SKIN_STORAGE_KEY, this.selectedSkinId);
     try {
-      await this.onJoin({ playerId, displayName, skinId: this.selectedSkinId });
+      await this.onJoin({
+        playerId,
+        displayName,
+        skinId: this.selectedSkinId,
+        ...(this.identity?.guildId ? { guildId: this.identity.guildId } : {}),
+        ...(this.identity?.channelId ? { channelId: this.identity.channelId } : {})
+      });
       this.hide();
     } catch (error) {
       this.error.textContent = error instanceof Error ? error.message : 'Could not join the arena.';

@@ -23,9 +23,14 @@ export class SnakeClient {
 
   constructor(
     endpoint: string,
+    authToken: string | undefined,
     private readonly events: SnakeClientEvents
   ) {
-    this.client = new Client(endpoint);
+    this.client = new Client(
+      endpoint,
+      endpoint.startsWith('/') ? { urlBuilder: (url) => url.toString() } : undefined
+    );
+    if (authToken) this.client.auth.token = authToken;
   }
 
   async join(options: JoinOptions): Promise<void> {

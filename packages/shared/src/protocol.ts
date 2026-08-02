@@ -4,6 +4,8 @@ export interface JoinOptions {
   playerId: string;
   displayName: string;
   skinId?: string;
+  guildId?: string;
+  channelId?: string;
 }
 
 export interface PlayerMovementMessage {

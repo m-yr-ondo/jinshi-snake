@@ -1,6 +1,11 @@
 import { Client, Room } from '@colyseus/core';
 import { GAME, MESSAGE, type JoinOptions, type PlayerMovementMessage } from '@jinshi-snake/shared';
 import { validateLocalIdentity } from '../auth/LocalIdentity.js';
+import {
+  discordJoinOptions,
+  verifyDiscordActivity,
+  type AuthenticatedDiscordUser
+} from '../auth/DiscordIdentity.js';
 import { config } from '../config.js';
 import { ArenaLifecycle } from '../lifecycle/ArenaLifecycle.js';
 import { arenaMetrics, resetArenaMetrics } from '../lifecycle/ArenaMetrics.js';
@@ -23,6 +28,14 @@ export class SnakeRoom extends Room {
   private readonly fixedStep = new FixedStepClock(GAME.tickRate, GAME.snapshotRate);
   private lastUpdateAt = performance.now();
 
+  static async onAuth(
+    token: string,
+    options: Partial<JoinOptions>
+  ): Promise<AuthenticatedDiscordUser | true> {
+    if (config.nodeEnv !== 'production') return true;
+    return verifyDiscordActivity(token, options);
+  }
+
   onCreate(): void {
     this.roomId = 'main';
     this.autoDispose = true;
@@ -40,10 +53,11 @@ export class SnakeRoom extends Room {
     });
   }
 
-  onJoin(client: Client, rawOptions: unknown): void {
+  onJoin(client: Client, rawOptions: unknown, auth: AuthenticatedDiscordUser | true): void {
     if (this.lifecycle.humans.size >= config.maxHumans)
       throw new Error('Arena is at its safety limit');
-    const options: JoinOptions = validateLocalIdentity(rawOptions);
+    const options: JoinOptions =
+      auth === true ? validateLocalIdentity(rawOptions) : discordJoinOptions(rawOptions, auth);
     const simulation = this.lifecycle.join(client.sessionId, options);
     arenaMetrics.active = true;
     arenaMetrics.humans = simulation.humanCount;

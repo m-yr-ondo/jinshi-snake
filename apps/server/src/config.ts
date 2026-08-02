@@ -11,6 +11,7 @@ function integer(name: string, fallback: number, min: number, max: number): numb
 }
 
 export const config = {
+  host: process.env.HOST ?? '127.0.0.1',
   port: integer('PORT', 2568, 1, 65535),
   maxHumans: integer('MAX_HUMANS', 32, 1, 256),
   clientOrigin: process.env.CLIENT_ORIGIN ?? 'http://localhost:5174',
@@ -20,4 +21,10 @@ export const config = {
 
 if (config.seed !== undefined && !Number.isFinite(config.seed)) {
   throw new Error('GAME_SEED must be a finite number');
+}
+
+if (config.nodeEnv === 'production') {
+  for (const name of ['DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET', 'JWT_SECRET']) {
+    if (!process.env[name]) throw new Error(`${name} is required in production`);
+  }
 }

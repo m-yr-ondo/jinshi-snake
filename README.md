@@ -2,7 +2,7 @@
 
 Jinshi Snake is an original multiplayer snake arena built for a trusted Jinshi friend group. The first human automatically starts one shared arena, every later human joins it, and exactly fifteen bots remain active while at least one human is connected. The arena is destroyed when the final human leaves.
 
-This repository contains the complete local web game. Discord Activity and Jinshi bot integration are intentionally deferred.
+The production build runs as a Discord Activity with server-side OAuth verification. Direct browser play remains available for local development only. Jinshi bot statistics integration is a later milestone.
 
 ## Features
 
@@ -15,13 +15,13 @@ This repository contains the complete local web game. Discord Activity and Jinsh
 - Ambient food, boost pellets and larger nutrient-rich food dropped by dead snakes
 - Smooth persistent capsule-chain bodies with equal head/body width and tail-only taper
 - Twelve original multi-colour preset skins with player previews and random bot assignment
-- Live mass/kills/human counters, top-ten leaderboard and minimap
+- Live mass and kills, top-ten leaderboard and minimap
 - Area-of-interest enter/leave deltas and spatial-hash collision queries
 - Fixed-step 30 Hz bot simulation with adaptive remote interpolation
 - Original fixed 3.2 rad/s steering, viewport culling and no local reconciliation
 - F3 overlay for FPS, frame time, network timing, extrapolation and message size
 - Movement-history bodies and stable batched food rendering
-- Local identity suitable for replacement by verified Discord OAuth later
+- Verified Discord OAuth identity and Activity channel context in production
 - Automatic cleanup when the last human disconnects
 - Unit, lifecycle, simulation and browser multiplayer tests
 - Configurable headless multiplayer load client
@@ -97,22 +97,24 @@ LOADTEST_CLIENTS=8 LOADTEST_DURATION_MS=30000 npm run loadtest
 | Variable          | Default                 | Purpose                                                    |
 | ----------------- | ----------------------- | ---------------------------------------------------------- |
 | `PORT`            | `2568`                  | Server port                                                |
+| `HOST`            | `127.0.0.1`             | Server bind address                                        |
 | `CLIENT_ORIGIN`   | `http://localhost:5174` | Development CORS origin                                    |
 | `MAX_HUMANS`      | `32`                    | Operational safety limit; does not create another arena    |
 | `NODE_ENV`        | `development`           | Enables production static serving when set to `production` |
 | `GAME_SEED`       | random                  | Optional deterministic simulation seed                     |
 | `VITE_SERVER_URL` | inferred                | Optional browser server endpoint                           |
 
+Production also requires `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` and a long random `JWT_SECRET` in the server `.env`. Set `VITE_DISCORD_CLIENT_ID` in `apps/client/.env.production` before building the Activity frontend. Never commit either environment file.
+
 `MAX_HUMANS` is a protection limit chosen for the host. The product has no fixed small-player game mode and does not split humans across multiple arenas.
 
-## Production-local preview
+## Production build
 
 ```bash
 npm run build
-NODE_ENV=production node apps/server/dist/index.js
 ```
 
-Open <http://localhost:2568>. In production the server serves the built client as well as Colyseus.
+Build only after `apps/client/.env.production` contains the public Discord client ID. The production server requires the Discord and JWT secrets documented below and rejects unverified local-browser identities.
 
 ## Validation checklist
 
@@ -128,7 +130,7 @@ Open <http://localhost:2568>. In production the server serves the built client a
 
 ## Security boundary
 
-The local player ID is not a Discord identity. Future Activity integration must exchange Discord OAuth codes on the server and use verified claims. Movement is deliberately trust-based because this is a private friend-group game; clients still cannot submit mass, kills, deaths, food or leaderboard results. The game server must never write directly to MongoDB—future statistics will be delivered to Jinshi through a localhost-only secret-authenticated API with idempotent event IDs.
+Production exchanges Discord OAuth codes on the server, verifies guild membership and signs a short-lived room token. The room derives the player ID and display name from that verified token rather than trusting browser-supplied identity fields. Movement is deliberately trust-based because this is a private friend-group game; clients still cannot submit mass, kills, deaths, food or leaderboard results. The game server must never write directly to MongoDB—future statistics will be delivered to Jinshi through a localhost-only secret-authenticated API with idempotent event IDs.
 
 ## License
 

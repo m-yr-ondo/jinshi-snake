@@ -32,6 +32,26 @@ input {
   position: relative;
   background: #000000;
 }
+.startup-error {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  background: #08090b;
+  text-align: center;
+}
+.startup-error h1,
+.startup-error p {
+  margin: 0;
+}
+.startup-error p {
+  max-width: 520px;
+  color: #b8b8ba;
+}
 .game-canvas {
   position: absolute;
   inset: 0;
