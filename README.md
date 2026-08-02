@@ -63,7 +63,7 @@ Open several browser tabs and enter different names. All tabs join the same aren
 ## Controls
 
 - Move the mouse: steer
-- Hold Space or the primary mouse button: boost
+- Hold Space, the primary mouse button or the on-screen **BOOST** control: boost
 - Boosting is available only above the minimum mass and consumes mass
 - Press F3: toggle the performance overlay (or launch with `?debug`)
 
