@@ -10,6 +10,7 @@ export interface SnakeEntity {
   playerId: string;
   name: string;
   kind: SnakeKind;
+  skinId: string;
   color: number;
   x: number;
   y: number;

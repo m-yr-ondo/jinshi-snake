@@ -26,14 +26,14 @@ export interface RemoteTimingSample {
 /**
  * The local human owns its rendered motion. Server updates only contribute shared
  * game outcomes such as mass, death and protection. Remote snakes interpolate
- * accepted server motion and consume authoritative trail nodes.
+ * accepted server motion. Both use the same client-side visual trail, recorded
+ * from the already-smoothed rendered head.
  */
 export class BufferedSnake {
-  private identity!: Pick<SnakeSnapshot, 'id' | 'name' | 'kind' | 'color'>;
+  private identity!: Pick<SnakeSnapshot, 'id' | 'name' | 'kind' | 'skinId' | 'color'>;
   private latest!: SnakeMotionSnapshot;
   private readonly motions: TimedMotion[] = [];
   private readonly path: Vec2[] = [];
-  private readonly displayPath: Vec2[] = [];
   private localMotion?: SnakeMotionSnapshot;
   private remoteTiming: RemoteTimingSample = { bufferLeadMs: 0, extrapolating: false };
 
@@ -46,6 +46,7 @@ export class BufferedSnake {
       id: snapshot.id,
       name: snapshot.name,
       kind: snapshot.kind,
+      skinId: snapshot.skinId,
       color: snapshot.color
     };
     this.latest = toMotion(snapshot);
@@ -53,8 +54,6 @@ export class BufferedSnake {
     this.motions.push({ ...this.latest, time: serverTime });
     this.path.length = 0;
     this.path.push(...snapshot.trail.map((point) => ({ ...point })));
-    this.displayPath.length = 0;
-    this.displayPath.push(...this.path.map((point) => ({ ...point })));
     this.localMotion = { ...this.latest };
     this.remoteTiming = { bufferLeadMs: 0, extrapolating: false };
   }
@@ -64,15 +63,7 @@ export class BufferedSnake {
     this.motions.push({ ...motion, time: serverTime });
     if (this.motions.length > 24) this.motions.splice(0, this.motions.length - 24);
 
-    if (local) {
-      if (!motion.alive) this.localMotion = { ...motion };
-      return;
-    }
-
-    const first = this.path[0];
-    if (!first || distanceSquared(first, motion.trailHead) >= (GAME.trailPointSpacing * 0.5) ** 2)
-      this.path.unshift({ ...motion.trailHead });
-    if (this.path.length > motion.trailLength) this.path.length = motion.trailLength;
+    if (local && !motion.alive) this.localMotion = { ...motion };
   }
 
   render(
@@ -85,12 +76,11 @@ export class BufferedSnake {
     const motion = local
       ? this.advanceLocal(deltaSeconds, input)
       : this.interpolateRemote(serverNow - interpolationDelayMs);
+    this.updateVisualTrail(motion, local);
     return {
       ...this.identity,
       ...motion,
-      trail: (local ? this.path : this.smoothRemotePath(deltaSeconds)).map((point) => ({
-        ...point
-      }))
+      trail: this.path.map((point) => ({ ...point }))
     };
   }
 
@@ -128,19 +118,43 @@ export class BufferedSnake {
       ...next,
       boosting
     };
-    this.recordLocalTrailPoint(this.localMotion);
-    const desired = Math.min(
-      GAME.maximumTrailPoints,
-      massToTrailPoints(this.latest.mass, GAME.trailPointSpacing)
-    );
-    if (this.path.length > desired) this.path.length = desired;
     return this.localMotion;
   }
 
-  private recordLocalTrailPoint(point: Vec2): void {
+  private updateVisualTrail(motion: SnakeMotionSnapshot, local: boolean): void {
+    if (!motion.alive) return;
+    this.recordVisualTrailPoint(motion);
+    const desired = Math.min(
+      GAME.maximumTrailPoints,
+      local
+        ? massToTrailPoints(motion.mass, GAME.trailPointSpacing)
+        : Math.max(2, motion.trailLength)
+    );
+    if (this.path.length > desired) this.path.length = desired;
+  }
+
+  private recordVisualTrailPoint(point: Vec2): void {
     const first = this.path[0];
-    if (!first || distanceSquared(first, point) >= GAME.trailPointSpacing ** 2)
+    if (!first) {
       this.path.unshift({ x: point.x, y: point.y });
+      return;
+    }
+
+    const dx = point.x - first.x;
+    const dy = point.y - first.y;
+    const distance = Math.sqrt(distanceSquared(first, point));
+    const additions = Math.min(
+      GAME.maximumTrailPoints,
+      Math.floor(distance / GAME.trailPointSpacing)
+    );
+    if (additions === 0 || distance === 0) return;
+
+    const newestFirst: Vec2[] = [];
+    for (let step = additions; step >= 1; step -= 1) {
+      const ratio = (step * GAME.trailPointSpacing) / distance;
+      newestFirst.push({ x: first.x + dx * ratio, y: first.y + dy * ratio });
+    }
+    this.path.unshift(...newestFirst);
   }
 
   private interpolateRemote(targetTime: number): SnakeMotionSnapshot {
@@ -203,24 +217,6 @@ export class BufferedSnake {
       y: newest.y + rawY * distanceScale,
       angle: projectedAngle
     };
-  }
-
-  private smoothRemotePath(deltaSeconds: number): Vec2[] {
-    if (this.displayPath.length > this.path.length) this.displayPath.length = this.path.length;
-    while (this.displayPath.length < this.path.length) {
-      const fallback = this.displayPath.at(-1) ??
-        this.path[this.displayPath.length] ?? { x: 0, y: 0 };
-      this.displayPath.push({ ...fallback });
-    }
-    const ratio = 1 - Math.exp(-18 * Math.max(0, deltaSeconds));
-    for (let index = 0; index < this.path.length; index += 1) {
-      const target = this.path[index];
-      const display = this.displayPath[index];
-      if (!target || !display) continue;
-      display.x += (target.x - display.x) * ratio;
-      display.y += (target.y - display.y) * ratio;
-    }
-    return this.displayPath;
   }
 }
 

@@ -15,6 +15,7 @@ function snake(
     playerId: id,
     name: id,
     kind,
+    skinId: 'neon-tide',
     color: 0x62e6ff,
     x,
     y,

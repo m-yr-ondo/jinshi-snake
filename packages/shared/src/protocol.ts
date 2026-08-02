@@ -3,7 +3,7 @@ import type { FoodEntity, LeaderboardEntry, SnakeKind, Vec2 } from './entities.j
 export interface JoinOptions {
   playerId: string;
   displayName: string;
-  color?: number;
+  skinId?: string;
 }
 
 export interface PlayerMovementMessage {
@@ -19,6 +19,7 @@ export interface SnakeSnapshot {
   id: string;
   name: string;
   kind: SnakeKind;
+  skinId: string;
   color: number;
   x: number;
   y: number;
