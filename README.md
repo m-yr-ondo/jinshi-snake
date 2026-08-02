@@ -9,7 +9,7 @@ This repository contains the complete local web game. Discord Activity and Jinsh
 - Endless shared arena with no room codes or match countdown
 - Mouse steering and hold-to-boost controls
 - Immediately responsive client-owned movement and body trails for human snakes
-- Server-owned bots, mass, food, collisions, kills, deaths and respawns
+- Fifteen server-owned bots: five hunters, three leaderboard-focused growers and seven mixed personalities
 - Fifteen active bots with hunter, scavenger, opportunist, survivor and balanced personalities
 - Bot-on-human and bot-on-bot intercept attacks, predictive avoidance and committed goals
 - Ambient food, boost pellets and larger nutrient-rich food dropped by dead snakes

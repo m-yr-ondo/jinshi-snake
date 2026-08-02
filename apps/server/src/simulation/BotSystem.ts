@@ -10,9 +10,11 @@ import {
 import type { Random } from './Random.js';
 
 export type BotMode = 'evade' | 'hunt' | 'death-food' | 'forage' | 'wander';
+export type BotArchetype =
+  'hunter' | 'grower' | 'scavenger' | 'opportunist' | 'survivor' | 'balanced';
 
 export interface BotProfile {
-  archetype: 'hunter' | 'scavenger' | 'opportunist' | 'survivor' | 'balanced';
+  archetype: BotArchetype;
   aggression: number;
   greed: number;
   bravery: number;
@@ -37,17 +39,26 @@ interface BotMemory extends BotDebugState {
   attackSide: -1 | 1;
 }
 
-const ARCHETYPES: readonly BotProfile[] = [
-  {
+const ARCHETYPES: Readonly<Record<BotArchetype, BotProfile>> = {
+  hunter: {
     archetype: 'hunter',
-    aggression: 0.94,
-    greed: 0.48,
-    bravery: 0.9,
-    reactionMinimumMs: 75,
-    reactionMaximumMs: 135,
-    commitmentMs: 1050
+    aggression: 0.99,
+    greed: 0.42,
+    bravery: 0.94,
+    reactionMinimumMs: 60,
+    reactionMaximumMs: 110,
+    commitmentMs: 1450
   },
-  {
+  grower: {
+    archetype: 'grower',
+    aggression: 0.12,
+    greed: 1,
+    bravery: 0.3,
+    reactionMinimumMs: 75,
+    reactionMaximumMs: 125,
+    commitmentMs: 1450
+  },
+  scavenger: {
     archetype: 'scavenger',
     aggression: 0.4,
     greed: 0.98,
@@ -56,7 +67,7 @@ const ARCHETYPES: readonly BotProfile[] = [
     reactionMaximumMs: 190,
     commitmentMs: 1250
   },
-  {
+  opportunist: {
     archetype: 'opportunist',
     aggression: 0.74,
     greed: 0.82,
@@ -65,7 +76,7 @@ const ARCHETYPES: readonly BotProfile[] = [
     reactionMaximumMs: 155,
     commitmentMs: 950
   },
-  {
+  survivor: {
     archetype: 'survivor',
     aggression: 0.2,
     greed: 0.56,
@@ -74,7 +85,7 @@ const ARCHETYPES: readonly BotProfile[] = [
     reactionMaximumMs: 210,
     commitmentMs: 800
   },
-  {
+  balanced: {
     archetype: 'balanced',
     aggression: 0.56,
     greed: 0.68,
@@ -83,6 +94,24 @@ const ARCHETYPES: readonly BotProfile[] = [
     reactionMaximumMs: 175,
     commitmentMs: 900
   }
+};
+
+const PROFILE_SLOTS: readonly BotArchetype[] = [
+  'hunter',
+  'hunter',
+  'hunter',
+  'hunter',
+  'hunter',
+  'grower',
+  'grower',
+  'grower',
+  'scavenger',
+  'opportunist',
+  'survivor',
+  'balanced',
+  'opportunist',
+  'survivor',
+  'balanced'
 ] as const;
 
 /**
@@ -119,7 +148,18 @@ export class BotSystem {
     if (now < memory.committedUntil && this.continueCommittedPlan(bot, memory, rivals, nearbyFood))
       return;
 
-    const deathFood = this.selectFood(bot, nearbyFood, memory.profile, true);
+    if (memory.profile.archetype === 'hunter') {
+      const opportunity = this.selectPrey(bot, rivals, memory.profile);
+      if (opportunity) {
+        this.hunt(bot, memory, opportunity, now);
+        return;
+      }
+    }
+
+    const deathFood =
+      memory.profile.archetype === 'grower'
+        ? this.selectGrowthFood(bot, nearbyFood, true)
+        : this.selectFood(bot, nearbyFood, memory.profile, true);
     if (deathFood) {
       const challenger = this.findDeathFoodChallenger(bot, deathFood, rivals);
       const willChallenge =
@@ -129,6 +169,16 @@ export class BotSystem {
         return;
       }
       this.seekFood(bot, memory, deathFood, now, 'death-food');
+      return;
+    }
+
+    if (memory.profile.archetype === 'grower') {
+      const growthFood = this.selectGrowthFood(bot, nearbyFood, false);
+      if (growthFood) {
+        this.seekFood(bot, memory, growthFood, now, 'forage');
+        return;
+      }
+      this.wander(bot, memory, now);
       return;
     }
 
@@ -166,7 +216,8 @@ export class BotSystem {
   private memoryFor(bot: SnakeEntity): BotMemory {
     const existing = this.memory.get(bot.id);
     if (existing) return existing;
-    const template = ARCHETYPES[this.memory.size % ARCHETYPES.length] ?? ARCHETYPES[4]!;
+    const archetype = PROFILE_SLOTS[this.memory.size % PROFILE_SLOTS.length] ?? 'balanced';
+    const template = ARCHETYPES[archetype];
     const vary = () => this.random.range(-0.045, 0.045);
     const profile: BotProfile = {
       ...template,
@@ -294,6 +345,37 @@ export class BotSystem {
     return best;
   }
 
+  private selectGrowthFood(
+    bot: SnakeEntity,
+    food: FoodEntity[],
+    deathOnly: boolean
+  ): FoodEntity | undefined {
+    const candidates = food.filter((pellet) => deathOnly === (pellet.source === 'death'));
+    const clusterMass = new Map<string, number>();
+    const clusterSize = 170;
+    for (const pellet of candidates) {
+      const key = `${Math.floor(pellet.x / clusterSize)}:${Math.floor(pellet.y / clusterSize)}`;
+      const sourceValue = pellet.source === 'death' ? GAME.deathFoodBotAttraction : 1;
+      clusterMass.set(key, (clusterMass.get(key) ?? 0) + pellet.mass * sourceValue);
+    }
+
+    let best: FoodEntity | undefined;
+    let bestScore = 0;
+    for (const pellet of candidates) {
+      const distance = Math.sqrt(distanceSquared(bot, pellet));
+      if (distance > GAME.botAwarenessRadius) continue;
+      const key = `${Math.floor(pellet.x / clusterSize)}:${Math.floor(pellet.y / clusterSize)}`;
+      const sourceValue = pellet.source === 'death' ? GAME.deathFoodBotAttraction : 1;
+      const localMass = clusterMass.get(key) ?? pellet.mass * sourceValue;
+      const score = (localMass * 0.7 + pellet.mass * sourceValue * 1.8) / (distance + 105);
+      if (score > bestScore) {
+        bestScore = score;
+        best = pellet;
+      }
+    }
+    return best;
+  }
+
   private findDeathFoodChallenger(
     bot: SnakeEntity,
     target: FoodEntity,
@@ -319,9 +401,11 @@ export class BotSystem {
   ): SnakeEntity | undefined {
     let prey: SnakeEntity | undefined;
     let bestScore = 0;
+    const awareness =
+      profile.archetype === 'hunter' ? GAME.botAwarenessRadius * 1.42 : GAME.botAwarenessRadius;
     for (const rival of rivals) {
       const squared = distanceSquared(bot, rival);
-      if (squared > GAME.botAwarenessRadius ** 2 || squared < 95 * 95) continue;
+      if (squared > awareness ** 2 || squared < 95 * 95) continue;
       const relativeMass = rival.mass / Math.max(1, bot.mass);
       if (relativeMass > 1.35 + profile.bravery * 1.2) continue;
       const distance = Math.sqrt(squared);
@@ -363,13 +447,14 @@ export class BotSystem {
     const aimY = prey.y + preyHeadingY * lead + perpendicularY * memory.attackSide * flank;
     const targetAngle = Math.atan2(aimY - bot.y, aimX - bot.x);
     const alignment = Math.abs(normalizeAngle(targetAngle - bot.angle));
+    const isHunter = memory.profile.archetype === 'hunter';
     bot.targetAngle = targetAngle;
     bot.boosting =
       memory.profile.aggression >= 0.55 &&
-      distance > 170 &&
-      distance < 650 &&
-      alignment < 0.72 &&
-      bot.mass > GAME.minimumBoostMass + 30;
+      distance > (isHunter ? 125 : 170) &&
+      distance < (isHunter ? 850 : 650) &&
+      alignment < (isHunter ? 0.92 : 0.72) &&
+      bot.mass > GAME.minimumBoostMass + (isHunter ? 18 : 30);
   }
 
   private seekFood(
