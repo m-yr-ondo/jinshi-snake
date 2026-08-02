@@ -1,35 +1,19 @@
 # Bot AI
 
-The arena maintains exactly fifteen active bots whenever a human is present. Bots are simulation entities, not network clients, and never keep a room alive.
+The arena maintains fifteen server-simulated bots whenever at least one human is present. Bots never keep an empty arena alive.
 
-## Personalities
+## Roles
 
-The fifteen profile slots are deliberate rather than evenly rotated:
+- **Five hunters** prioritize interception opportunities against humans and bots.
+- **Three growers** avoid voluntary combat and pursue dense food fields to climb the leaderboard.
+- **Seven mixed bots** use scavenger, opportunist, survivor and balanced profiles.
 
-- five hunters aggressively intercept both humans and bots, search farther for targets and boost earlier when an attack line opens;
-- three growers avoid voluntary hunts and pursue dense food clusters with a strong preference for nutrient-rich death food, attempting to gain leaderboard mass;
-- scavengers strongly prioritize nutrient-rich death food;
-- opportunists alternate between valuable food and vulnerable snakes;
-- survivors avoid dangerous size mismatches and boost mainly to escape;
-- balanced bots use moderate values across every behaviour.
-
-The remaining seven slots retain the previous mixture of scavenger, opportunist, survivor and balanced behaviour. Aggression, greed, bravery, reaction delay and goal commitment still vary slightly within each profile.
+Each profile varies aggression, greed, bravery, reaction delay, target commitment and boost discipline. Death-food clusters are more valuable than ordinary pellets, but cautious bots avoid heavily contested remains.
 
 ## Decisions
 
-The AI uses a lightweight state machine rather than global pathfinding:
+Bots use a lightweight state machine rather than grid pathfinding. Immediate boundary and body avoidance comes first, followed by committed evasion, hunting or food selection according to role. Hunters aim ahead and across a target's projected path instead of following its current position. Short target commitments and directional side locks prevent circling and rapid left-right oscillation.
 
-1. leave the lethal boundary zone;
-2. predict nearby body hazards and commit to one evasive side;
-3. continue a still-valid target briefly to prevent indecisive circling;
-4. hunters search for attack opportunities before food, while growers search for rich food clusters and avoid voluntary combat;
-5. seek high-value death food or challenge a closer rival for it;
-6. intercept a human or bot ahead of its current heading;
-7. forage normal food;
-8. wander with small forward-biased course changes.
+Movement and collision physics run on the same 30 Hz fixed timestep used by the shared world. Bot decisions occur less frequently with small randomized delays, keeping movement smooth without making every bot react perfectly.
 
-Attacks aim ahead and to one side of a moving target so the bot attempts a cut-off rather than chasing the target's stale position or forcing repeated head-to-head collisions. Aggressive bots boost when aligned with a viable intercept. Evasion uses forward projection and a short side lock, which prevents rapid left/right oscillation.
-
-Bots use the same 30 Hz fixed-step movement, turn limits, speed, boost cost, collision rules, food system and spawn protection as humans. Decisions happen less frequently than physics steps and have randomized reaction delays, so movement remains smooth without making bots perfect.
-
-Dead bots immediately respawn at a safe location with minimum mass. Dead human snakes respawn after the normal delay with the same minimum mass. The bot-count invariant is reconciled every simulation tick, and arena shutdown removes all bots and bot memory.
+Dead bots respawn immediately at minimum mass. Arena shutdown removes every bot and its decision memory.
