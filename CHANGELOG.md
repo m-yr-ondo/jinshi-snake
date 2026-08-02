@@ -10,6 +10,16 @@
 - Increased death-food mass and made both humans and bots respawn at minimum mass after dying.
 - Removed the human-count stat from the player HUD; internal lifecycle counting remains in place so the arena still shuts down correctly.
 
+### Snake silhouette and skins
+
+- Replaced isolated body circles with persistent rectangle-and-round-joint capsule chains.
+- Made the rendered head and body exactly equal in width and limited tapering to the final 16% of the tail.
+- Added a head-to-first-trail capsule so the head no longer appears detached from the body.
+- Added twelve original multi-colour preset skins: Neon Tide, Ember Coil, Toxic Circuit, Sakura, Arctic, Jinshi, Kenya, Solar, Glitch, Void, Candy and Chrome.
+- Replaced colour dots with miniature skin previews and remembers the player's last selection locally.
+- Added validated `skinId` propagation and random preset selection for bots.
+- Death food now inherits the defeated snake's palette pattern rather than a single flat colour.
+
 ## 0.5.0 — 2026-08-02
 
 ### Bot-motion timing recovery

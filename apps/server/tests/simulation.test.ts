@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAME } from '@jinshi-snake/shared';
+import { GAME, SNAKE_SKINS } from '@jinshi-snake/shared';
 import { ArenaSimulation } from '../src/simulation/ArenaSimulation.js';
 
 function create(seed = 12) {
@@ -85,6 +85,26 @@ describe('arena simulation', () => {
     for (let tick = 0; tick < 150; tick += 1)
       simulation.step(1 / GAME.tickRate, 2000 + tick * (1000 / GAME.tickRate));
     expect(simulation.botCount).toBe(GAME.botTarget);
+    const validSkinIds = new Set<string>(SNAKE_SKINS.map((skin) => skin.id));
+    const botSkinIds = [...simulation.snakes.values()]
+      .filter((snake) => snake.kind === 'bot')
+      .map((snake) => snake.skinId);
+    expect(botSkinIds.every((skinId) => validSkinIds.has(skinId))).toBe(true);
+    expect(new Set(botSkinIds).size).toBeGreaterThan(1);
+  });
+
+  it("preserves a player's selected preset skin", () => {
+    const simulation = new ArenaSimulation({ seed: 38 });
+    simulation.start(1000);
+    const human = simulation.addHuman(
+      'styled-human',
+      { playerId: 'styled_human', displayName: 'Styled Human', skinId: 'jinshi' },
+      1000
+    );
+    expect(human.skinId).toBe('jinshi');
+    expect(
+      simulation.snapshotFor(human.id, 1100).snakes.find((snake) => snake.id === human.id)?.skinId
+    ).toBe('jinshi');
   });
 
   it('caps food storage during long-running death and boost activity', () => {

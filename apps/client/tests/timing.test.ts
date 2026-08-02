@@ -11,7 +11,7 @@ const initialization: WorldInit = {
   food: [],
   leaderboard: [],
   humanCount: 1,
-  botCount: 10
+  botCount: GAME.botTarget
 };
 
 function delta(serverTime: number, tick: number): WorldDelta {

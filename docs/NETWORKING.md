@@ -44,7 +44,9 @@ Bots and shared outcomes run on a 30 Hz fixed timestep driven by a monotonic ser
 
 Colyseus state patching is disabled only after the simulation interval is registered. This ordering prevents Colyseus from leaving a hidden clock-only timer active and producing truncated simulation deltas. `/health` exposes callback, fixed-step, snapshot, average/worst tick and discarded-time counters for regression diagnosis.
 
-Snake bodies use persistent overlapping circle segments matching the v0.1 thick, tapered appearance. Segment geometry is created once, reused, and only repositioned when the trail, mass or visual state changes. The one-pixel `MeshRope`, Catmull-Rom transform and cosmetic undulation introduced in v0.3 have been removed.
+Snake bodies use persistent capsule links: rectangular bridges eliminate the scalloped gaps between trail samples, while circular joints keep bends rounded. Head and body use the same visual radius, and only the final 16% tapers toward the tail. Geometry is created once and reused; movement changes transforms and tints without rebuilding the shapes.
+
+Clients submit one validated preset `skinId`. Snapshots distribute that ID with the snake, and every client resolves it through the same twelve-skin catalogue. Patterns are calculated by travelled body distance rather than accepting arbitrary colours or uploaded assets. Bots receive random preset IDs when created. The primary head colour remains available for minimap, effects and protocol compatibility.
 
 Food remains in a persistent client map and its batch geometry is rebuilt only after food changes. Bot food decisions query the server spatial hash instead of scanning every pellet. Off-screen snakes are culled and render resolution is capped at 1.5 device pixels. Press F3, or add `?debug` to the URL, to inspect FPS, frame time, adaptive delay, jitter, buffer lead, extrapolating snakes, body segments and network message size.
 

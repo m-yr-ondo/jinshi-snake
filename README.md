@@ -13,7 +13,8 @@ This repository contains the complete local web game. Discord Activity and Jinsh
 - Fifteen active bots with hunter, scavenger, opportunist, survivor and balanced personalities
 - Bot-on-human and bot-on-bot intercept attacks, predictive avoidance and committed goals
 - Ambient food, boost pellets and larger nutrient-rich food dropped by dead snakes
-- Original thick, overlapping and tapered body style using persistent PixiJS segments
+- Smooth persistent capsule-chain bodies with equal head/body width and tail-only taper
+- Twelve original multi-colour preset skins with player previews and random bot assignment
 - Live mass/kills/human counters, top-ten leaderboard and minimap
 - Area-of-interest enter/leave deltas and spatial-hash collision queries
 - Fixed-step 30 Hz bot simulation with adaptive remote interpolation
@@ -116,13 +117,14 @@ Open <http://localhost:2568>. In production the server serves the built client a
 ## Validation checklist
 
 1. Start `npm run dev`.
-2. Join from one tab and confirm fifteen bots are active around the arena.
-3. Join from a second tab and confirm both names appear and the human count becomes two.
-4. Steer, eat, grow and boost.
-5. Hit a body or boundary and confirm the death/respawn flow.
-6. Close one tab and confirm the remaining player continues.
-7. Close the final human tab and verify the room disappears from Colyseus matchmaking.
-8. Join again and confirm mass, food and leaderboard begin from a fresh world.
+2. Choose a preset skin, join and confirm its pattern appears continuously along the snake.
+3. Confirm fifteen bots are active with varied random preset skins.
+4. Join from a second tab and confirm both players retain their selected skins.
+5. Steer, eat, grow and boost.
+6. Hit a body or boundary and confirm the death/respawn flow.
+7. Close one tab and confirm the remaining player continues.
+8. Close the final human tab and verify the room disappears from Colyseus matchmaking.
+9. Join again and confirm mass, food and leaderboard begin from a fresh world.
 
 ## Security boundary
 

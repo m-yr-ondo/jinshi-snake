@@ -8,8 +8,8 @@ Validation performed on 2026-08-02 with Node.js 24.
 - ESLint
 - TypeScript type checking across all workspaces
 - Production builds for the shared package, server and client
-- 23 Vitest tests covering original fixed-turn movement, trusted client state ownership, movement sanity checks, authoritative trail-head updates, fixed-step catch-up limits, adaptive jitter buffering, bounded extrapolation, simulation, collisions, lifecycle, bot population and arena disposal
-- Real Colyseus load run with 8 simultaneous human clients, one shared arena, exactly 10 bots and clean disposal after all humans disconnected
+- 31 Vitest tests covering movement ownership, fixed-step timing, adaptive interpolation, collisions, lifecycle, bot personalities, rich death food, the twelve-skin catalogue, skin validation and preset propagation
+- Real Colyseus load run with 8 simultaneous human clients, one shared arena, exactly 15 randomly skinned bots and clean disposal after all humans disconnected
 - Development readiness checks for the Vite client and Colyseus health endpoint
 - Production static-client serving through the Node server
 
@@ -17,15 +17,15 @@ Validation performed on 2026-08-02 with Node.js 24.
 
 The original full-snapshot implementation averaged approximately 42,881 bytes for every 15 Hz update in a one-client diagnostic.
 
-The v0.5 fixed-step implementation's 5-second, 8-client load run produced:
+The capsule-and-skin implementation's 5-second, 8-client load run produced:
 
-- one shared arena containing 8 humans and exactly 10 bots, followed by clean disposal;
-- 151 fixed simulation steps from 150 callbacks, with no discarded host time;
-- server work averaging 0.78 ms per fixed step, with a measured 9.67 ms worst step;
-- 8 one-time initializations averaging 47,386 bytes;
-- 1,168 continuing deltas averaging 2,818 bytes;
-- approximately 93.4% smaller continuing payloads than the measured original full snapshot;
-- approximately 86.9% less continuing bandwidth even after increasing cadence from 15 Hz to 30 Hz.
+- one shared arena containing 8 humans and exactly 15 bots, followed by clean disposal;
+- 151 fixed simulation steps from 152 callbacks, with no discarded host time;
+- server work averaging 1.46 ms per fixed step, with a measured 6.63 ms worst step;
+- 8 one-time initializations averaging 46,736 bytes;
+- 1,196 continuing deltas averaging 3,465 bytes;
+- approximately 91.9% smaller continuing payloads than the measured original full snapshot;
+- approximately 83.8% less continuing bandwidth even at the increased 30 Hz cadence.
 
 Exact sizes vary with the number and length of visible snakes and the number of food events.
 

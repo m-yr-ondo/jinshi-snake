@@ -7,6 +7,7 @@ function snake(x = 0): SnakeSnapshot {
     id: 'snake',
     name: 'Snake',
     kind: 'human',
+    skinId: 'neon-tide',
     color: 0x62e6ff,
     x,
     y: 0,
@@ -44,13 +45,13 @@ function motion(x: number, trailX = x): SnakeMotionSnapshot {
 }
 
 describe('trusted-client movement', () => {
-  it('interpolates remote head motion and consumes authoritative trail nodes', () => {
+  it('records the interpolated remote head instead of chasing authoritative trail indices', () => {
     const buffered = new BufferedSnake(snake(0), 1000);
-    buffered.ingest(motion(100, 8), 1100, false);
+    buffered.ingest(motion(100, -500), 1100, false);
     const rendered = buffered.render(1050 + GAME.interpolationDelayMs, 1 / 60, false);
     expect(rendered.x).toBeCloseTo(50, 4);
-    expect(rendered.trail[0]?.x).toBeGreaterThan(0);
-    expect(rendered.trail[0]?.x).toBeLessThan(8);
+    expect(rendered.trail[0]?.x).toBeGreaterThan(40);
+    expect(rendered.trail[0]?.x).toBeLessThan(50);
   });
 
   it('briefly extrapolates instead of freezing when the remote buffer underruns', () => {

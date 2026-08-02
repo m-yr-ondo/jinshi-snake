@@ -1,10 +1,12 @@
 import {
   BOT_NAMES,
   GAME,
-  SNAKE_COLORS,
+  SNAKE_SKINS,
   distanceSquared,
+  getSnakeSkin,
   massToRadius,
   normalizeAngle,
+  skinColorAtDistance,
   type DeathMessage,
   type JoinOptions,
   type LeaderboardEntry,
@@ -78,7 +80,7 @@ export class ArenaSimulation {
       options.playerId,
       options.displayName,
       'human',
-      options.color ?? this.pickColor(),
+      options.skinId ?? SNAKE_SKINS[0].id,
       now
     );
     this.snakes.set(id, snake);
@@ -166,7 +168,8 @@ export class ArenaSimulation {
       const index = bots.length;
       const id = `bot-${index}-${Math.floor(this.random.next() * 1_000_000)}`;
       const name = BOT_NAMES[index % BOT_NAMES.length] ?? `Bot ${index + 1}`;
-      const bot = this.createSnake(id, id, name, 'bot', this.pickColor(), now);
+      const skin = SNAKE_SKINS[this.random.integer(0, SNAKE_SKINS.length)] ?? SNAKE_SKINS[0];
+      const bot = this.createSnake(id, id, name, 'bot', skin.id, now);
       this.snakes.set(id, bot);
       bots.push(bot);
     }
@@ -209,6 +212,7 @@ export class ArenaSimulation {
         id: snake.id,
         name: snake.name,
         kind: snake.kind,
+        skinId: snake.skinId,
         color: snake.color,
         x: snake.x,
         y: snake.y,
@@ -284,6 +288,7 @@ export class ArenaSimulation {
 
     const killer = death.killerId ? this.snakes.get(death.killerId) : undefined;
     if (killer && killer.id !== snake.id) killer.kills += 1;
+    const deathSkin = getSnakeSkin(snake.skinId);
     for (let index = 0; index < snake.trail.length; index += GAME.deathFoodStep) {
       const point = snake.trail[index];
       if (point)
@@ -291,7 +296,7 @@ export class ArenaSimulation {
           point,
           this.random.range(GAME.deathFoodMinimumMass, GAME.deathFoodMaximumMass),
           'death',
-          snake.color
+          skinColorAtDistance(deathSkin, index * GAME.trailPointSpacing)
         );
     }
 
@@ -324,17 +329,19 @@ export class ArenaSimulation {
     playerId: string,
     name: string,
     kind: SnakeEntity['kind'],
-    color: number,
+    skinId: string,
     now: number
   ): SnakeEntity {
     const position = findSafeSpawn(this.snakes.values(), this.random);
     const angle = this.random.range(-Math.PI, Math.PI);
+    const skin = getSnakeSkin(skinId);
     return {
       id,
       playerId,
       name,
       kind,
-      color,
+      skinId: skin.id,
+      color: skin.headColor,
       x: position.x,
       y: position.y,
       angle,
@@ -359,9 +366,5 @@ export class ArenaSimulation {
       x: x - Math.cos(angle) * index * GAME.trailPointSpacing,
       y: y - Math.sin(angle) * index * GAME.trailPointSpacing
     }));
-  }
-
-  private pickColor(): number {
-    return SNAKE_COLORS[this.random.integer(0, SNAKE_COLORS.length)] ?? 0x62e6ff;
   }
 }

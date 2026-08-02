@@ -8,6 +8,8 @@ Every snake moves continuously. For humans, the local client applies the origina
 
 When a snake dies, samples of its body become visibly larger death-food particles worth substantially more mass than ambient pellets. Humans respawn after the normal delay and bots respawn immediately; both return at minimum mass rather than their original starting mass.
 
+Players choose from twelve original preset skins before joining. Skins change only presentation—palette, repeating pattern, head colour and glow—and provide no gameplay advantage. Bots are assigned a random preset skin. Arbitrary uploads and remote skin assets are not supported.
+
 Eating ambient, boost or death food increases mass. Mass determines body length and thickness. Body trails are sampled at fixed world-space spacing and capped to prevent unbounded memory use.
 
 ## Collisions
