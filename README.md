@@ -1,1 +1,133 @@
-# jinshi-snake
+# Jinshi Snake
+
+Jinshi Snake is an original multiplayer snake arena built for a trusted Jinshi friend group. The first human automatically starts one shared arena, every later human joins it, and exactly fifteen bots remain active while at least one human is connected. The arena is destroyed when the final human leaves.
+
+This repository contains the complete local web game. Discord Activity and Jinshi bot integration are intentionally deferred.
+
+## Features
+
+- Endless shared arena with no room codes or match countdown
+- Mouse steering and hold-to-boost controls
+- Immediately responsive client-owned movement and body trails for human snakes
+- Server-owned bots, mass, food, collisions, kills, deaths and respawns
+- Fifteen active bots with hunter, scavenger, opportunist, survivor and balanced personalities
+- Bot-on-human and bot-on-bot intercept attacks, predictive avoidance and committed goals
+- Ambient food, boost pellets and larger nutrient-rich food dropped by dead snakes
+- Original thick, overlapping and tapered body style using persistent PixiJS segments
+- Live mass/kills/human counters, top-ten leaderboard and minimap
+- Area-of-interest enter/leave deltas and spatial-hash collision queries
+- Fixed-step 30 Hz bot simulation with adaptive remote interpolation
+- Original fixed 3.2 rad/s steering, viewport culling and no local reconciliation
+- F3 overlay for FPS, frame time, network timing, extrapolation and message size
+- Movement-history bodies and stable batched food rendering
+- Local identity suitable for replacement by verified Discord OAuth later
+- Automatic cleanup when the last human disconnects
+- Unit, lifecycle, simulation and browser multiplayer tests
+- Configurable headless multiplayer load client
+
+## Architecture
+
+```text
+apps/client      PixiJS + Vite browser client
+apps/server      Colyseus shared-world server, bots and outcome simulation
+packages/shared  Protocol, constants, geometry and integration-facing types
+tests/e2e        Playwright multiplayer smoke test
+docs             Rules, networking, bots and future integration notes
+```
+
+Each trusted human client simulates and renders its own position, angle and body trail, then sends that sequenced movement state to the server at 30 Hz. The server applies generous speed and bounds checks to catch corrupted states, but it never sends routine position corrections back into the local renderer. The server remains responsible for all shared outcomes and simulates the fifteen bots at 30 Hz.
+
+Each client receives one area-of-interest initialization followed by 30 Hz movement, trail-head and entity deltas. Remote humans and bots use an adaptive 90–180 ms jitter buffer, up to 50 ms of bounded extrapolation during brief packet gaps, and a separately smoothed authoritative body path. Full trails are sent only on initialization, respawn or area re-entry.
+
+The server loop uses its own monotonic fixed-step clock rather than Colyseus's mutable room-clock delta. This keeps bot speed and turning stable even if framework timers or the Node event loop fire early or late. The health endpoint exposes simulation steps, callbacks, snapshots, average/worst tick cost and discarded stall time.
+
+## Requirements
+
+- Node.js 20 or newer
+- npm 10 or newer
+- A modern desktop browser with WebGL
+
+## Install and run
+
+```bash
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Open <http://localhost:5174>. The Colyseus server and health endpoint run on <http://localhost:2568>.
+
+Open several browser tabs and enter different names. All tabs join the same arena. Closing all human tabs disposes the arena; opening the game again creates a fresh world.
+
+## Controls
+
+- Move the mouse: steer
+- Hold Space or the primary mouse button: boost
+- Boosting is available only above the minimum mass and consumes mass
+- Press F3: toggle the performance overlay (or launch with `?debug`)
+
+## Commands
+
+```bash
+npm run dev          # server and client
+npm run typecheck    # strict TypeScript validation
+npm test             # shared and server unit tests
+npm run test:e2e     # two-browser multiplayer smoke test
+npm run lint         # ESLint
+npm run format:check # Prettier verification
+npm run build        # production server and client
+npm run loadtest     # headless clients against a running server
+```
+
+Install the Playwright browser once before the first browser smoke test:
+
+```bash
+npx playwright install chromium
+```
+
+Load-test options:
+
+```bash
+LOADTEST_CLIENTS=8 LOADTEST_DURATION_MS=30000 npm run loadtest
+```
+
+## Environment
+
+| Variable          | Default                 | Purpose                                                    |
+| ----------------- | ----------------------- | ---------------------------------------------------------- |
+| `PORT`            | `2568`                  | Server port                                                |
+| `CLIENT_ORIGIN`   | `http://localhost:5174` | Development CORS origin                                    |
+| `MAX_HUMANS`      | `32`                    | Operational safety limit; does not create another arena    |
+| `NODE_ENV`        | `development`           | Enables production static serving when set to `production` |
+| `GAME_SEED`       | random                  | Optional deterministic simulation seed                     |
+| `VITE_SERVER_URL` | inferred                | Optional browser server endpoint                           |
+
+`MAX_HUMANS` is a protection limit chosen for the host. The product has no fixed small-player game mode and does not split humans across multiple arenas.
+
+## Production-local preview
+
+```bash
+npm run build
+NODE_ENV=production node apps/server/dist/index.js
+```
+
+Open <http://localhost:2568>. In production the server serves the built client as well as Colyseus.
+
+## Validation checklist
+
+1. Start `npm run dev`.
+2. Join from one tab and confirm fifteen bots are active around the arena.
+3. Join from a second tab and confirm both names appear and the human count becomes two.
+4. Steer, eat, grow and boost.
+5. Hit a body or boundary and confirm the death/respawn flow.
+6. Close one tab and confirm the remaining player continues.
+7. Close the final human tab and verify the room disappears from Colyseus matchmaking.
+8. Join again and confirm mass, food and leaderboard begin from a fresh world.
+
+## Security boundary
+
+The local player ID is not a Discord identity. Future Activity integration must exchange Discord OAuth codes on the server and use verified claims. Movement is deliberately trust-based because this is a private friend-group game; clients still cannot submit mass, kills, deaths, food or leaderboard results. The game server must never write directly to MongoDB—future statistics will be delivered to Jinshi through a localhost-only secret-authenticated API with idempotent event IDs.
+
+## License
+
+MIT. The shipped game uses original procedural visuals and contains no Slither.io code, protocol, art, logos, maps or audio.

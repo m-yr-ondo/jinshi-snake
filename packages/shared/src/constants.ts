@@ -1,0 +1,62 @@
+export const GAME = {
+  tickRate: 30,
+  snapshotRate: 30,
+  metadataRate: 2,
+  interpolationDelayMs: 100,
+  minimumInterpolationDelayMs: 90,
+  maximumInterpolationDelayMs: 180,
+  maximumExtrapolationMs: 50,
+  arenaRadius: 2400,
+  initialMass: 50,
+  respawnMass: 35,
+  minimumMass: 35,
+  minimumBoostMass: 55,
+  baseSpeed: 145,
+  boostSpeed: 215,
+  maximumTurnRate: 3.2,
+  trailPointSpacing: 8,
+  maximumTrailPoints: 900,
+  foodTarget: 1200,
+  maximumFood: 3200,
+  foodRadius: 5,
+  foodMass: 1.2,
+  deathFoodStep: 3,
+  deathFoodMinimumMass: 4,
+  deathFoodMaximumMass: 7,
+  deathFoodBotAttraction: 7,
+  botAwarenessRadius: 900,
+  botTarget: 15,
+  respawnDelayMs: 2000,
+  spawnProtectionMs: 1600,
+  interestRadius: 1300,
+  spatialCellSize: 128,
+  headBaseRadius: 12,
+  bodyBaseRadius: 9,
+  boostMassPerSecond: 5,
+  boostPelletIntervalMs: 130,
+  movementRateLimit: 45,
+  leaderboardSize: 10
+} as const;
+
+export const BOT_NAMES = [
+  'Coilbert',
+  'Neon Noodle',
+  'Byte Boa',
+  'Hissashi',
+  'Loop',
+  'Pythonic',
+  'Snek.exe',
+  'Orbit',
+  'Tangle',
+  'Glitch',
+  'Sidewinder',
+  'Ribbon',
+  'Viperwave',
+  'Spiral',
+  'Noodle Zero'
+] as const;
+
+export const SNAKE_COLORS = [
+  0x62e6ff, 0xff5ca8, 0x9dff6a, 0xffd45c, 0xab7cff, 0xff7c5c, 0x5cffb0, 0x58a6ff, 0xf778ba,
+  0xd2ff5c, 0x7b61ff, 0x00d4ff
+] as const;
