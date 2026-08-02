@@ -22,7 +22,7 @@
     "loadtest": "npm run loadtest -w @jinshi-snake/server"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "license": "MIT",
   "devDependencies": {

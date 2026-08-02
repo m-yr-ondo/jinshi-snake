@@ -8,4 +8,4 @@ Jinshi Snake uses original TypeScript code, rules, protocol types and procedural
 - [iiegor/slither](https://github.com/iiegor/slither): compact binary message separation and server-side entity events. Used as an architectural reference only.
 - [zukahai/slither.io](https://github.com/zukahai/slither.io): gameplay and Canvas rendering comparison; its single-player world loop was not adopted.
 
-The resulting implementation uses trusted client-owned human movement while Colyseus owns bots and shared outcomes. Its original event-delta protocol is intentionally small and remains appropriate for later Discord Activity and Jinshi integration.
+The resulting implementation uses trusted client-owned human movement while Colyseus owns bots and shared outcomes. Its original event-delta protocol is intentionally small and is used by the deployed Discord Activity.
