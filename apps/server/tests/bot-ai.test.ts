@@ -44,18 +44,18 @@ function food(id: number, x: number, mass: number, source: FoodEntity['source'])
 }
 
 describe('bot decision system', () => {
-  it('assigns a deliberate mixture of personalities', () => {
+  it('assigns five hunters, three growers and seven standard personalities', () => {
     const system = new BotSystem(new Random(12));
     const bots = Array.from({ length: GAME.botTarget }, (_, index) =>
       snake(`bot-${index}`, 'bot', index * 20, 0)
     );
     for (const bot of bots) system.update(bot, [bot], [], 1000);
-    const archetypes = new Set(
-      bots.map((bot) => system.debugState(bot.id)?.profile.archetype).filter(Boolean)
-    );
-    expect(archetypes).toEqual(
-      new Set(['hunter', 'scavenger', 'opportunist', 'survivor', 'balanced'])
-    );
+    const archetypes = bots.map((bot) => system.debugState(bot.id)?.profile.archetype);
+    expect(archetypes.filter((archetype) => archetype === 'hunter')).toHaveLength(5);
+    expect(archetypes.filter((archetype) => archetype === 'grower')).toHaveLength(3);
+    expect(
+      archetypes.filter((archetype) => archetype !== 'hunter' && archetype !== 'grower')
+    ).toHaveLength(7);
   });
 
   it('has aggressive bots intercept humans and other snakes', () => {
@@ -68,6 +68,12 @@ describe('bot decision system', () => {
     expect(state?.mode).toBe('hunt');
     expect(state?.targetSnakeId).toBe(human.id);
     expect(Math.abs(hunter.targetAngle)).toBeGreaterThan(0.01);
+
+    const secondHunter = snake('second-hunter', 'bot', 0, 200);
+    const botPrey = snake('bot-prey', 'bot', 610, 200, Math.PI / 2);
+    system.update(secondHunter, [secondHunter, botPrey], [], 1000);
+    expect(system.debugState(secondHunter.id)?.profile.archetype).toBe('hunter');
+    expect(system.debugState(secondHunter.id)?.targetSnakeId).toBe(botPrey.id);
   });
 
   it('strongly prefers rich death food and challenges a closer rival', () => {
@@ -81,12 +87,36 @@ describe('bot decision system', () => {
     expect(system.debugState(hunter.id)?.targetSnakeId).toBe(rival.id);
 
     const secondSystem = new BotSystem(new Random(35));
-    const first = snake('profile-slot', 'bot', -1000, -1000);
-    secondSystem.update(first, [first], [], 1000);
-    const scavenger = snake('scavenger', 'bot', 0, 0);
-    secondSystem.update(scavenger, [scavenger], [ambient, richFood], 1000);
-    expect(secondSystem.debugState(scavenger.id)?.profile.archetype).toBe('scavenger');
-    expect(secondSystem.debugState(scavenger.id)?.mode).toBe('death-food');
-    expect(secondSystem.debugState(scavenger.id)?.targetFoodId).toBe(richFood.id);
+    for (let index = 0; index < 5; index += 1) {
+      const slot = snake(`profile-slot-${index}`, 'bot', -1000, -1000);
+      secondSystem.update(slot, [slot], [], 1000);
+    }
+    const grower = snake('grower', 'bot', 0, 0);
+    secondSystem.update(grower, [grower], [ambient, richFood], 1000);
+    expect(secondSystem.debugState(grower.id)?.profile.archetype).toBe('grower');
+    expect(secondSystem.debugState(grower.id)?.mode).toBe('death-food');
+    expect(secondSystem.debugState(grower.id)?.targetFoodId).toBe(richFood.id);
+  });
+
+  it('has growers ignore prey and pursue food-rich clusters', () => {
+    const system = new BotSystem(new Random(48));
+    for (let index = 0; index < 5; index += 1) {
+      const slot = snake(`hunter-slot-${index}`, 'bot', -1000, -1000);
+      system.update(slot, [slot], [], 1000);
+    }
+
+    const grower = snake('growth-slot', 'bot', 0, 0);
+    const prey = snake('tempting-prey', 'human', 260, 300);
+    const nearbyPellet = food(20, 90, GAME.foodMass, 'ambient');
+    const cluster = Array.from({ length: 8 }, (_, index) =>
+      food(30 + index, 355 + index * 8, GAME.foodMass, 'ambient')
+    );
+    system.update(grower, [grower, prey], [nearbyPellet, ...cluster], 1000);
+
+    const state = system.debugState(grower.id);
+    expect(state?.profile.archetype).toBe('grower');
+    expect(state?.mode).toBe('forage');
+    expect(state?.targetSnakeId).toBeUndefined();
+    expect(cluster.some((pellet) => pellet.id === state?.targetFoodId)).toBe(true);
   });
 });

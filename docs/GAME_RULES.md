@@ -16,7 +16,7 @@ Eating ambient, boost or death food increases mass. Mass determines body length 
 
 A snake dies when its head touches another snake's body or crosses the circular arena boundary. Self-collision is disabled. A simultaneous head-to-head collision kills both snakes. Newly spawned snakes receive brief collision protection.
 
-Death converts sampled body points into food. Humans respawn after two seconds. Bots respawn immediately so ten are always active.
+Death converts sampled body points into food. Humans respawn after two seconds. Bots respawn immediately so fifteen are always active.
 
 ## Leaderboard
 
