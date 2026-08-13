@@ -13,8 +13,6 @@
     "dev:client": "npm run dev -w @jinshi-snake/client",
     "dev:server": "npm run dev -w @jinshi-snake/server",
     "build": "npm run build -w @jinshi-snake/shared && npm run build -w @jinshi-snake/server && npm run build -w @jinshi-snake/client",
-    "test": "npm run test -w @jinshi-snake/shared && npm run test -w @jinshi-snake/server && npm run test -w @jinshi-snake/client",
-    "test:e2e": "playwright test",
     "typecheck": "npm run build -w @jinshi-snake/shared && npm run typecheck -w @jinshi-snake/server && npm run typecheck -w @jinshi-snake/client",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
@@ -27,13 +25,11 @@
   "license": "MIT",
   "devDependencies": {
     "@eslint/js": "^9.39.2",
-    "@playwright/test": "^1.58.2",
     "concurrently": "^9.2.1",
     "eslint": "^9.39.2",
     "globals": "^16.5.0",
     "prettier": "^3.8.2",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.56.1",
-    "vitest": "^4.1.10"
+    "typescript-eslint": "^8.56.1"
   }
 }

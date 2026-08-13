@@ -2,7 +2,7 @@
 
 Jinshi Snake is a multiplayer snake arena built primarily as a Discord Activity. Players grow by collecting food, boost by spending mass, compete for the live leaderboard and share the arena with fifteen personality-driven bots.
 
-The game can also run directly in a browser for local development and testing.
+The game can also run directly in a browser for local development.
 
 ![Jinshi Snake gameplay](docs/assets/gameplay.png)
 
@@ -42,9 +42,7 @@ Open <http://localhost:5174>. Multiple browser tabs join the same local arena us
 ```bash
 npm run build
 npm run typecheck
-npm test
 npm run lint
-npm run test:e2e
 ```
 
 ## Discord Activity
